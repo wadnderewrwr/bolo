@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Blender
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.MonetizationOn
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.Button
@@ -64,6 +65,7 @@ fun ShopScreen(
     unlockedIds: Set<String>,
     onBuyUnlock: (String, ItemCategory, Int) -> Unit,
     onBuyUpgrade: (String) -> Unit,
+    onBuyOrSelectTheme: (String, Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -84,33 +86,16 @@ fun ShopScreen(
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                ShopSegmentButton(
-                    label = "Ingredientes",
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    modifier = Modifier.weight(1f).testTag("shop_tab_ingredients")
-                )
-                ShopSegmentButton(
-                    label = "Expansão",
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    modifier = Modifier.weight(1f).testTag("shop_tab_upgrades")
-                )
+                ShopSegmentButton("Ingredientes", selectedTab == 0, { selectedTab = 0 }, Modifier.weight(1f).testTag("shop_tab_ingredients"))
+                ShopSegmentButton("Expansão", selectedTab == 1, { selectedTab = 1 }, Modifier.weight(1f).testTag("shop_tab_upgrades"))
             }
 
             Spacer(Modifier.height(12.dp))
 
             if (selectedTab == 0) {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 16.dp)
-                ) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                     item(key = "hdr_batters", contentType = "header") { SectionHeader("Massas Especiais") }
-                    items(
-                        items = GameCatalog.batters,
-                        key = { it.id },
-                        contentType = { "ingredient" }
-                    ) { batter ->
+                    items(GameCatalog.batters, key = { it.id }, contentType = { "ingredient" }) { batter ->
                         ShopIngredientCard(
                             name = "Massa de ${batter.name}",
                             subtitle = "Sabor artesanal para seus bolos",
@@ -125,11 +110,7 @@ fun ShopScreen(
                         Spacer(Modifier.height(6.dp))
                         SectionHeader("Coberturas Cremosas")
                     }
-                    items(
-                        items = GameCatalog.frostings,
-                        key = { it.id },
-                        contentType = { "ingredient" }
-                    ) { frost ->
+                    items(GameCatalog.frostings, key = { it.id }, contentType = { "ingredient" }) { frost ->
                         ShopIngredientCard(
                             name = "Cobertura de ${frost.name}",
                             subtitle = "Calda brilhante e irresistível",
@@ -144,11 +125,7 @@ fun ShopScreen(
                         Spacer(Modifier.height(6.dp))
                         SectionHeader("Confeitos Finos")
                     }
-                    items(
-                        items = GameCatalog.toppings,
-                        key = { it.id },
-                        contentType = { "ingredient" }
-                    ) { top ->
+                    items(GameCatalog.toppings, key = { it.id }, contentType = { "ingredient" }) { top ->
                         ShopIngredientCard(
                             name = top.name,
                             subtitle = "Decoração charmosa para finalizar",
@@ -161,15 +138,9 @@ fun ShopScreen(
                     }
                 }
             } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 16.dp)
-                ) {
-                    items(
-                        items = GameCatalog.upgrades,
-                        key = { it.key },
-                        contentType = { "upgrade" }
-                    ) { def ->
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+                    item(key = "hdr_equip", contentType = "header") { SectionHeader("Equipamentos da Confeitaria") }
+                    items(GameCatalog.upgrades, key = { it.key }, contentType = { "upgrade" }) { def ->
                         val level = when (def.key) {
                             "oven" -> progress.ovenLevel
                             "mixer" -> progress.mixerLevel
@@ -188,28 +159,14 @@ fun ShopScreen(
                             shape = RoundedCornerShape(24.dp),
                             color = CreamSurface.copy(alpha = 0.96f),
                             shadowElevation = 4.dp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(2.dp, CreamOutline, RoundedCornerShape(24.dp))
+                            modifier = Modifier.fillMaxWidth().border(2.dp, CreamOutline, RoundedCornerShape(24.dp))
                         ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(
-                                    modifier = Modifier
-                                        .size(54.dp)
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(HoneyGlow)
-                                        .border(2.dp, CaramelGold, RoundedCornerShape(18.dp)),
+                                    modifier = Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(HoneyGlow).border(2.dp, CaramelGold, RoundedCornerShape(18.dp)),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = def.name,
-                                        tint = CaramelDeep,
-                                        modifier = Modifier.size(28.dp)
-                                    )
+                                    Icon(icon, contentDescription = def.name, tint = CaramelDeep, modifier = Modifier.size(28.dp))
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
@@ -219,10 +176,7 @@ fun ShopScreen(
                                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                         repeat(def.maxLevel) { idx ->
                                             Box(
-                                                modifier = Modifier
-                                                    .width(24.dp)
-                                                    .height(7.dp)
-                                                    .clip(CircleShape)
+                                                modifier = Modifier.width(24.dp).height(7.dp).clip(CircleShape)
                                                     .background(if (idx < level) PistachioMint else CreamOutline)
                                             )
                                         }
@@ -233,12 +187,7 @@ fun ShopScreen(
                                 Spacer(Modifier.width(8.dp))
                                 if (isMax) {
                                     Surface(shape = RoundedCornerShape(16.dp), color = PistachioSoft) {
-                                        Text(
-                                            text = "MÁX",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = PistachioMint,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
-                                        )
+                                        Text("MÁX", style = MaterialTheme.typography.labelMedium, color = PistachioMint, modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp))
                                     }
                                 } else {
                                     Button(
@@ -262,6 +211,67 @@ fun ShopScreen(
                             }
                         }
                     }
+
+                    item(key = "hdr_themes", contentType = "header") {
+                        Spacer(Modifier.height(6.dp))
+                        SectionHeader("Ambientes Desbloqueáveis")
+                    }
+                    items(GameCatalog.bakeryThemes, key = { it.id }, contentType = { "theme" }) { theme ->
+                        val owned = theme.id in unlockedIds
+                        val selected = theme.id == progress.selectedThemeId
+                        Surface(
+                            shape = RoundedCornerShape(22.dp),
+                            color = CreamSurface.copy(alpha = 0.96f),
+                            shadowElevation = 3.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(2.dp, if (selected) CaramelGold else CreamOutline, RoundedCornerShape(22.dp))
+                        ) {
+                            Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier.size(48.dp).clip(CircleShape).background(theme.glowColor).border(3.dp, Color.White, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Rounded.Palette, contentDescription = null, tint = CocoaInk, modifier = Modifier.size(22.dp))
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(theme.name, style = MaterialTheme.typography.titleSmall, color = CocoaInk)
+                                    Text(theme.description, style = MaterialTheme.typography.bodyMedium, color = CocoaMuted)
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                when {
+                                    selected -> Surface(shape = RoundedCornerShape(16.dp), color = PistachioSoft) {
+                                        Text("Em Uso", style = MaterialTheme.typography.labelMedium, color = PistachioMint, modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp))
+                                    }
+                                    owned -> Button(
+                                        onClick = { onBuyOrSelectTheme(theme.id, 0) },
+                                        shape = RoundedCornerShape(16.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = PistachioMint, contentColor = Color.White),
+                                        modifier = Modifier.height(48.dp).testTag("select_${theme.id}")
+                                    ) {
+                                        Text("Usar", style = MaterialTheme.typography.labelLarge)
+                                    }
+                                    else -> Button(
+                                        onClick = { onBuyOrSelectTheme(theme.id, theme.unlockCost) },
+                                        enabled = progress.coins >= theme.unlockCost,
+                                        shape = RoundedCornerShape(16.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = CaramelGold,
+                                            contentColor = CocoaInk,
+                                            disabledContainerColor = CreamOutline,
+                                            disabledContentColor = CocoaMuted
+                                        ),
+                                        modifier = Modifier.height(48.dp).testTag("buy_${theme.id}")
+                                    ) {
+                                        Icon(Icons.Rounded.MonetizationOn, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("${theme.unlockCost}", style = MaterialTheme.typography.labelLarge)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -269,24 +279,10 @@ fun ShopScreen(
 }
 
 @Composable
-private fun ShopSegmentButton(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = if (selected) StrawberryPink else Color.Transparent,
-        modifier = modifier.height(48.dp)
-    ) {
+private fun ShopSegmentButton(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(18.dp), color = if (selected) StrawberryPink else Color.Transparent, modifier = modifier.height(48.dp)) {
         Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (selected) Color.White else CocoaInk
-            )
+            Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) Color.White else CocoaInk)
         }
     }
 }
@@ -294,12 +290,7 @@ private fun ShopSegmentButton(
 @Composable
 private fun SectionHeader(title: String) {
     Surface(shape = RoundedCornerShape(14.dp), color = StrawberrySoft.copy(alpha = 0.92f)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = CocoaInk,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-        )
+        Text(title, style = MaterialTheme.typography.titleSmall, color = CocoaInk, modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp))
     }
 }
 
@@ -317,21 +308,10 @@ private fun ShopIngredientCard(
         shape = RoundedCornerShape(22.dp),
         color = CreamSurface.copy(alpha = 0.96f),
         shadowElevation = 3.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.8.dp, if (unlocked) PistachioMint.copy(alpha = 0.45f) else CreamOutline, RoundedCornerShape(22.dp))
+        modifier = Modifier.fillMaxWidth().border(1.8.dp, if (unlocked) PistachioMint.copy(alpha = 0.45f) else CreamOutline, RoundedCornerShape(22.dp))
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(swatch)
-                    .border(3.dp, Color.White, CircleShape)
-            )
+        Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.size(46.dp).clip(CircleShape).background(swatch).border(3.dp, Color.White, CircleShape))
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleSmall, color = CocoaInk)
@@ -340,17 +320,9 @@ private fun ShopIngredientCard(
             if (unlocked) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(PistachioSoft)
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(PistachioSoft).padding(horizontal = 10.dp, vertical = 7.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CheckCircle,
-                        contentDescription = "Liberado",
-                        tint = PistachioMint,
-                        modifier = Modifier.size(16.dp)
-                    )
+                    Icon(Icons.Rounded.CheckCircle, contentDescription = "Liberado", tint = PistachioMint, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("Tem!", style = MaterialTheme.typography.labelMedium, color = PistachioMint)
                 }

@@ -12,7 +12,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,12 +40,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -56,6 +55,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.Coil
@@ -65,34 +67,30 @@ import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import coil.request.ImageRequest
 import coil.size.Precision
+import com.example.data.GameCatalog
 import com.example.ui.GameViewModel
 import com.example.ui.components.BakerMascotAvatar
+import com.example.ui.components.BakeryEnvironmentOverlay
 import com.example.ui.components.DeliveryCelebrationDialog
 import com.example.ui.components.DoceFornoBottomBar
 import com.example.ui.components.DoceFornoTopHud
+import com.example.ui.components.FlyingCoinsOverlay
+import com.example.ui.components.SettingsDialog
 import com.example.ui.model.AppTab
 import com.example.ui.model.ItemCategory
 import com.example.ui.screens.BakeryCounterScreen
+import com.example.ui.screens.ChallengesScreen
 import com.example.ui.screens.KitchenScreen
 import com.example.ui.screens.RecipesScreen
 import com.example.ui.screens.ShopScreen
 import com.example.ui.theme.CocoaInk
 import com.example.ui.theme.CocoaMuted
-import com.example.ui.theme.CreamCanvas
 import com.example.ui.theme.CreamOutline
 import com.example.ui.theme.CreamSurface
 import com.example.ui.theme.DoceFornoTheme
 import com.example.ui.theme.StrawberryDark
 import com.example.ui.theme.StrawberryPink
 import com.example.ui.theme.StrawberrySoft
-
-private val BakeryScrimBrush = Brush.verticalGradient(
-    listOf(
-        CreamCanvas.copy(alpha = 0.25f),
-        CreamCanvas.copy(alpha = 0.42f),
-        CreamCanvas.copy(alpha = 0.58f)
-    )
-)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -112,7 +110,7 @@ class MainActivity : ComponentActivity() {
         val loader = ImageLoader.Builder(applicationContext)
             .memoryCache {
                 MemoryCache.Builder(applicationContext)
-                    .maxSizePercent(0.18) // Cap RAM footprint for avatars/backgrounds
+                    .maxSizePercent(0.18)
                     .build()
             }
             .diskCache {
@@ -140,8 +138,21 @@ fun DoceFornoApp(
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
     val previewBg = if (isPreview) painterResource(R.drawable.img_bakery_bg_1798486595229) else null
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    // RGB_565 cuts opaque full-screen background texture memory in half
+    // Pause background music and timers cleanly when app loses foreground
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> viewModel.onAppForegroundChanged(true)
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> viewModel.onAppForegroundChanged(false)
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val bgRequest = remember(isPreview) {
         if (isPreview) {
             R.drawable.img_bakery_bg_1798486595229
@@ -156,6 +167,17 @@ fun DoceFornoApp(
         }
     }
 
+    val activeTheme = remember(state.progress.selectedThemeId) {
+        GameCatalog.themeById(state.progress.selectedThemeId)
+    }
+    val activeEvent = remember(state.progress.activeEventId) {
+        GameCatalog.eventById(state.progress.activeEventId)
+    }
+    val hasClaimable = remember(state.challenges) {
+        state.challenges.any { it.isCompleted && !it.claimed }
+    }
+    val reduceAnim = state.progress.audioSettings.reduceAnimations
+
     BackHandler(enabled = !state.showWelcomeOverlay && state.activeTab != AppTab.BAKERY) {
         viewModel.selectTab(AppTab.BAKERY)
     }
@@ -169,10 +191,13 @@ fun DoceFornoApp(
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(BakeryScrimBrush)
+
+        // Progressive visual evolution (lights, garlands, theme lighting, gourmet sign)
+        BakeryEnvironmentOverlay(
+            progress = state.progress,
+            theme = activeTheme,
+            event = activeEvent,
+            reduceAnimations = reduceAnim
         )
 
         if (state.showWelcomeOverlay) {
@@ -183,39 +208,38 @@ fun DoceFornoApp(
                 topBar = {
                     DoceFornoTopHud(
                         progress = state.progress,
-                        coinBumpTick = state.coinBumpTick
+                        coinBumpTick = state.coinBumpTick,
+                        onOpenSettings = viewModel::openSettings
                     )
                 },
                 bottomBar = {
                     DoceFornoBottomBar(
                         activeTab = state.activeTab,
+                        hasClaimableChallenge = hasClaimable,
                         onSelectTab = viewModel::selectTab
                     )
                 }
             ) { innerPadding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                ) {
-                    Crossfade(
-                        targetState = state.activeTab,
-                        label = "tab_crossfade"
-                    ) { tab ->
+                Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    Crossfade(targetState = state.activeTab, label = "tab_crossfade") { tab ->
                         when (tab) {
                             AppTab.BAKERY -> BakeryCounterScreen(
                                 activeOrder = state.activeOrder,
                                 upcomingOrders = state.upcomingOrders,
                                 progress = state.progress,
+                                activeEvent = activeEvent,
                                 unlockedIds = state.unlockedIds,
+                                expiredOrderMessage = state.orderExpiredBanner,
                                 onPrepareOrder = viewModel::startOrderInKitchen,
-                                onOpenShop = { viewModel.selectTab(AppTab.SHOP) }
+                                onOpenShop = { viewModel.selectTab(AppTab.SHOP) },
+                                onOpenChallenges = { viewModel.selectTab(AppTab.CHALLENGES) }
                             )
                             AppTab.KITCHEN -> KitchenScreen(
                                 activeOrder = state.activeOrder,
                                 draft = state.draft,
                                 unlockedIds = state.unlockedIds,
                                 ovenLevel = state.progress.ovenLevel,
+                                reduceAnimations = reduceAnim,
                                 onGoToStep = viewModel::goToStep,
                                 onSelectBatter = viewModel::selectBatter,
                                 onStirBatter = viewModel::stirBatter,
@@ -232,11 +256,20 @@ fun DoceFornoApp(
                                 onClearToppings = viewModel::clearToppings,
                                 onDeliverCake = viewModel::deliverCake
                             )
+                            AppTab.CHALLENGES -> ChallengesScreen(
+                                challenges = state.challenges,
+                                activeEventId = state.progress.activeEventId,
+                                currentStreak = state.progress.currentStreak,
+                                bestStreak = state.progress.bestStreak,
+                                onClaimChallenge = viewModel::claimChallengeReward,
+                                onSelectEvent = viewModel::selectEvent
+                            )
                             AppTab.SHOP -> ShopScreen(
                                 progress = state.progress,
                                 unlockedIds = state.unlockedIds,
                                 onBuyUnlock = viewModel::buyUnlock,
-                                onBuyUpgrade = viewModel::buyUpgrade
+                                onBuyUpgrade = viewModel::buyUpgrade,
+                                onBuyOrSelectTheme = viewModel::buyOrSelectTheme
                             )
                             AppTab.RECIPES -> RecipesScreen(
                                 coins = state.progress.coins,
@@ -258,21 +291,9 @@ fun DoceFornoApp(
                             .padding(top = 8.dp, start = 16.dp, end = 16.dp)
                     ) {
                         state.feedbackBanner?.let { message ->
-                            Surface(
-                                shape = RoundedCornerShape(22.dp),
-                                color = CocoaInk.copy(alpha = 0.92f),
-                                shadowElevation = 6.dp
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.AutoAwesome,
-                                        contentDescription = null,
-                                        tint = Color(0xFFFFD166),
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                            Surface(shape = RoundedCornerShape(22.dp), color = CocoaInk.copy(alpha = 0.92f), shadowElevation = 6.dp) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color(0xFFFFD166), modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(message, style = MaterialTheme.typography.titleSmall, color = Color.White)
                                 }
@@ -283,9 +304,24 @@ fun DoceFornoApp(
             }
         }
 
+        // Flying coin burst across the screen after deliveries & challenge claims
+        FlyingCoinsOverlay(
+            triggerTick = state.coinCelebrationTick,
+            reduceAnimations = reduceAnim
+        )
+
+        if (state.showSettingsDialog) {
+            SettingsDialog(
+                settings = state.progress.audioSettings,
+                onUpdateSettings = viewModel::updateAudioSettings,
+                onDismiss = viewModel::closeSettings
+            )
+        }
+
         state.deliveryResult?.let { result ->
             DeliveryCelebrationDialog(
                 result = result,
+                reduceAnimations = reduceAnim,
                 onNextCustomer = viewModel::dismissDeliveryAndNextCustomer
             )
         }
@@ -295,20 +331,14 @@ fun DoceFornoApp(
 @Composable
 private fun WelcomeSplashOverlay(onStart: () -> Unit) {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(24.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             shape = RoundedCornerShape(36.dp),
             color = CreamSurface.copy(alpha = 0.95f),
             shadowElevation = 14.dp,
-            modifier = Modifier
-                .widthIn(max = 420.dp)
-                .fillMaxWidth()
-                .border(3.5.dp, Color.White, RoundedCornerShape(36.dp))
+            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().border(3.5.dp, Color.White, RoundedCornerShape(36.dp))
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 30.dp),
@@ -316,10 +346,7 @@ private fun WelcomeSplashOverlay(onStart: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Surface(shape = RoundedCornerShape(16.dp), color = StrawberrySoft) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.BakeryDining, contentDescription = null, tint = StrawberryPink, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Confeitaria Artesanal", style = MaterialTheme.typography.labelMedium, color = StrawberryDark)

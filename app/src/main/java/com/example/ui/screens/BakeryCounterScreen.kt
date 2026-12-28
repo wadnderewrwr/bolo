@@ -30,9 +30,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Cake
+import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -61,6 +63,8 @@ import com.example.ui.components.CustomerAvatar
 import com.example.ui.components.MiniRecipeCake
 import com.example.ui.model.ActiveOrder
 import com.example.ui.model.BakeryProgressSnapshot
+import com.example.ui.model.CustomerMood
+import com.example.ui.model.SeasonalEvent
 import com.example.ui.theme.CaramelDeep
 import com.example.ui.theme.CaramelGold
 import com.example.ui.theme.CocoaInk
@@ -69,6 +73,8 @@ import com.example.ui.theme.CreamOutline
 import com.example.ui.theme.CreamSurface
 import com.example.ui.theme.CreamWarmCard
 import com.example.ui.theme.HoneyGlow
+import com.example.ui.theme.OvenAmber
+import com.example.ui.theme.OvenRed
 import com.example.ui.theme.PistachioMint
 import com.example.ui.theme.PistachioSoft
 import com.example.ui.theme.StrawberryDark
@@ -83,18 +89,18 @@ fun BakeryCounterScreen(
     activeOrder: ActiveOrder?,
     upcomingOrders: List<ActiveOrder>,
     progress: BakeryProgressSnapshot,
+    activeEvent: SeasonalEvent,
     unlockedIds: Set<String>,
+    expiredOrderMessage: String?,
     onPrepareOrder: () -> Unit,
     onOpenShop: () -> Unit,
+    onOpenChallenges: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val totalRecipes = GameCatalog.recipes.size
-    val unlockedRecipes = remember(unlockedIds) {
-        GameCatalog.recipes.count { it.id in unlockedIds }
-    }
-    val queueLabel = remember(upcomingOrders) {
-        upcomingOrders.joinToString(" • ") { it.customer.name }
-    }
+    val unlockedRecipes = remember(unlockedIds) { GameCatalog.recipes.count { it.id in unlockedIds } }
+    val queueLabel = remember(upcomingOrders) { upcomingOrders.joinToString(" • ") { it.customer.name } }
+    val reduceAnim = progress.audioSettings.reduceAnimations
 
     Column(
         modifier = modifier
@@ -103,29 +109,79 @@ fun BakeryCounterScreen(
             .padding(horizontal = 16.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        Column(modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Active Seasonal Event Pill
+            Surface(
+                onClick = onOpenChallenges,
+                shape = RoundedCornerShape(18.dp),
+                color = activeEvent.primaryColor.copy(alpha = 0.94f),
+                shadowElevation = 4.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(2.dp, CaramelGold.copy(alpha = 0.85f), RoundedCornerShape(18.dp))
+                    .testTag("active_event_banner")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Rounded.Celebration, contentDescription = null, tint = CaramelGold, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = "${activeEvent.name} (+${((activeEvent.bonusMultiplier - 1f) * 100).toInt()}%)",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text("Ver", style = MaterialTheme.typography.labelSmall, color = CaramelGold, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            // Stats Strip
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatChip(Icons.Rounded.Cake, "Bolos", "${progress.totalCakesDelivered}", StrawberryPink, StrawberrySoft, Modifier.weight(1f))
                 StatChip(Icons.Rounded.Whatshot, "Forno", "Nv.${progress.ovenLevel}", CaramelDeep, HoneyGlow.copy(alpha = 0.85f), Modifier.weight(1f))
                 StatChip(Icons.Rounded.MenuBook, "Acervo", "$unlockedRecipes/$totalRecipes", PistachioMint, PistachioSoft, Modifier.weight(1f))
             }
 
+            if (expiredOrderMessage != null) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color(0xFFFFEAE6),
+                    modifier = Modifier.fillMaxWidth().border(1.5.dp, OvenRed.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                ) {
+                    Text(
+                        text = expiredOrderMessage,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = OvenRed,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                    )
+                }
+            }
+
             AnimatedContent(
-                targetState = activeOrder,
+                targetState = activeOrder?.orderNumber,
                 transitionSpec = {
                     (slideInHorizontally(spring(dampingRatio = Spring.DampingRatioMediumBouncy)) { it / 2 } + fadeIn())
                         .togetherWith(slideOutHorizontally { -it / 2 } + fadeOut())
                 },
                 label = "active_customer_order"
-            ) { order ->
+            ) { _ ->
+                val order = activeOrder
                 if (order != null) {
                     val batter = remember(order.recipe.batterId) { GameCatalog.batterById(order.recipe.batterId) }
                     val frosting = remember(order.recipe.frostingId) { GameCatalog.frostingById(order.recipe.frostingId) }
                     val toppingsLabel = remember(order.recipe.id) {
                         order.recipe.toppingIds.joinToString(" + ") { GameCatalog.toppingById(it).name }
+                    }
+                    val moodColor = when (order.mood) {
+                        CustomerMood.IMPATIENT -> OvenRed
+                        CustomerMood.WAITING -> OvenAmber
+                        else -> PistachioMint
                     }
 
                     Surface(
@@ -134,11 +190,21 @@ fun BakeryCounterScreen(
                         shadowElevation = 10.dp,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(3.dp, if (order.customer.isVip) CaramelGold else CreamOutline, RoundedCornerShape(30.dp))
+                            .border(
+                                width = 3.dp,
+                                color = if (order.customer.isVip) CaramelGold else CreamOutline,
+                                shape = RoundedCornerShape(30.dp)
+                            )
                     ) {
-                        Column(modifier = Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                CustomerAvatar(customer = order.customer, size = 76.dp)
+                                CustomerAvatar(
+                                    customer = order.customer,
+                                    size = 78.dp,
+                                    mood = order.mood,
+                                    reduceAnimations = reduceAnim,
+                                    showMoodIcon = true
+                                )
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -163,13 +229,40 @@ fun BakeryCounterScreen(
                                             text = "\"${order.customer.greeting}\"",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = CocoaInk,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                         )
                                     }
                                 }
                             }
 
-                            Spacer(Modifier.height(14.dp))
+                            Spacer(Modifier.height(10.dp))
+
+                            // Order Patience / Countdown Bar
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Rounded.Schedule, contentDescription = "Tempo restante", tint = moodColor, modifier = Modifier.size(16.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(8.dp)
+                                        .clip(CircleShape)
+                                        .background(CreamWarmCard)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(order.timeFraction.coerceAtLeast(0.02f))
+                                            .height(8.dp)
+                                            .clip(CircleShape)
+                                            .background(moodColor)
+                                    )
+                                }
+                                Text("${order.remainingSeconds}s", style = MaterialTheme.typography.labelMedium, color = moodColor)
+                            }
+
+                            Spacer(Modifier.height(12.dp))
 
                             Box(
                                 modifier = Modifier
@@ -177,14 +270,14 @@ fun BakeryCounterScreen(
                                     .clip(RoundedCornerShape(24.dp))
                                     .background(ShowcaseCardBrush)
                                     .border(2.dp, CreamOutline, RoundedCornerShape(24.dp))
-                                    .padding(14.dp)
+                                    .padding(12.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                    MiniRecipeCake(recipe = order.recipe, size = 122.dp)
+                                    MiniRecipeCake(recipe = order.recipe, size = 116.dp)
                                     Spacer(Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Text(
-                                            text = order.recipe.name,
+                                            text = if (order.isSurpriseOrder) "Surpresa: ${order.recipe.name}" else order.recipe.name,
                                             style = MaterialTheme.typography.titleLarge,
                                             color = CocoaInk,
                                             maxLines = 2,
@@ -205,14 +298,14 @@ fun BakeryCounterScreen(
                                             ) {
                                                 Icon(Icons.Rounded.MonetizationOn, contentDescription = null, tint = CaramelDeep, modifier = Modifier.size(16.dp))
                                                 Spacer(Modifier.width(4.dp))
-                                                Text("${order.recipe.rewardCoins}+ moedas", style = MaterialTheme.typography.labelMedium, color = CocoaInk)
+                                                Text("${order.recipe.rewardCoins + order.bonusTip}+ moedas", style = MaterialTheme.typography.labelMedium, color = CocoaInk)
                                             }
                                         }
                                     }
                                 }
                             }
 
-                            Spacer(Modifier.height(16.dp))
+                            Spacer(Modifier.height(14.dp))
 
                             Button(
                                 onClick = onPrepareOrder,
@@ -221,7 +314,7 @@ fun BakeryCounterScreen(
                                 contentPadding = PaddingValues(vertical = 15.dp, horizontal = 24.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(58.dp)
+                                    .height(56.dp)
                                     .shadow(6.dp, RoundedCornerShape(24.dp), ambientColor = StrawberryDark)
                                     .testTag("start_order_button")
                             ) {
@@ -242,7 +335,7 @@ fun BakeryCounterScreen(
                     modifier = Modifier.fillMaxWidth().border(2.dp, CreamOutline, RoundedCornerShape(22.dp))
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -252,7 +345,12 @@ fun BakeryCounterScreen(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
                             upcomingOrders.take(2).forEach { next ->
-                                CustomerAvatar(customer = next.customer, size = 44.dp, showVipBadge = false)
+                                CustomerAvatar(
+                                    customer = next.customer,
+                                    size = 42.dp,
+                                    reduceAnimations = reduceAnim,
+                                    showBadge = false
+                                )
                             }
                         }
                     }
@@ -269,22 +367,19 @@ fun BakeryCounterScreen(
                     .border(2.dp, PistachioMint.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
                     .testTag("bakery_shop_banner")
             ) {
-                Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier.size(42.dp).clip(CircleShape).background(PistachioMint),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(PistachioMint), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Expanda sua confeitaria!", style = MaterialTheme.typography.titleSmall, color = CocoaInk)
-                        Text("Compre coberturas, confeitos e melhore seu forno.", style = MaterialTheme.typography.bodyMedium, color = CocoaMuted)
+                        Text("Evolua sua confeitaria!", style = MaterialTheme.typography.titleSmall, color = CocoaInk)
+                        Text("Desbloqueie luzes, ambientes e equipamentos.", style = MaterialTheme.typography.bodyMedium, color = CocoaMuted)
                     }
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
         }
     }
 }
@@ -298,7 +393,7 @@ private fun StatChip(icon: ImageVector, label: String, value: String, tint: Colo
         modifier = modifier.border(1.5.dp, Color.White, RoundedCornerShape(20.dp))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -315,9 +410,7 @@ private fun StatChip(icon: ImageVector, label: String, value: String, tint: Colo
 @Composable
 private fun IngredientTag(label: String, value: String, dotColor: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier.size(11.dp).clip(CircleShape).background(dotColor).border(1.2.dp, CocoaInk.copy(alpha = 0.5f), CircleShape)
-        )
+        Box(modifier = Modifier.size(11.dp).clip(CircleShape).background(dotColor).border(1.2.dp, CocoaInk.copy(alpha = 0.5f), CircleShape))
         Spacer(Modifier.width(6.dp))
         Text("$label: ", style = MaterialTheme.typography.labelMedium, color = CocoaMuted)
         Text(value, style = MaterialTheme.typography.bodyMedium, color = CocoaInk, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)

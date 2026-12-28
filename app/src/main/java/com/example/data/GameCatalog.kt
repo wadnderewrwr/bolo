@@ -3,9 +3,16 @@ package com.example.data
 import androidx.compose.ui.graphics.Color
 import com.example.R
 import com.example.ui.model.BakeryCustomer
+import com.example.ui.model.BakeryThemeDefinition
 import com.example.ui.model.BatterItem
 import com.example.ui.model.CakeRecipe
+import com.example.ui.model.ChallengeDefinition
+import com.example.ui.model.ChallengeMetric
+import com.example.ui.model.ChallengePeriod
+import com.example.ui.model.CustomerType
 import com.example.ui.model.FrostingItem
+import com.example.ui.model.ItemCategory
+import com.example.ui.model.SeasonalEvent
 import com.example.ui.model.ToppingItem
 import com.example.ui.model.ToppingKind
 import com.example.ui.model.UpgradeDefinition
@@ -24,6 +31,7 @@ import com.example.ui.theme.FrostingChantilly
 import com.example.ui.theme.FrostingLemon
 import com.example.ui.theme.FrostingStrawberry
 import com.example.ui.theme.PistachioMint
+import com.example.ui.theme.StrawberryPink
 
 object GameCatalog {
 
@@ -66,7 +74,8 @@ object GameCatalog {
             toppingIds = listOf("top_strawberry", "top_sprinkles"),
             rewardCoins = 48,
             unlockPrice = 0,
-            isFreeStarter = true
+            isFreeStarter = true,
+            eventId = "event_strawberry"
         ),
         CakeRecipe(
             id = "recipe_brigadeiro_cloud",
@@ -77,7 +86,8 @@ object GameCatalog {
             toppingIds = listOf("top_sprinkles", "top_cherry"),
             rewardCoins = 52,
             unlockPrice = 0,
-            isFreeStarter = true
+            isFreeStarter = true,
+            eventId = "event_chocolate"
         ),
         CakeRecipe(
             id = "recipe_vanilla_dream",
@@ -88,7 +98,8 @@ object GameCatalog {
             toppingIds = listOf("top_cherry", "top_strawberry"),
             rewardCoins = 50,
             unlockPrice = 0,
-            isFreeStarter = true
+            isFreeStarter = true,
+            eventId = "event_birthday"
         ),
         CakeRecipe(
             id = "recipe_lemon_sun",
@@ -98,7 +109,8 @@ object GameCatalog {
             frostingId = "frost_lemon",
             toppingIds = listOf("top_mint", "top_flower"),
             rewardCoins = 78,
-            unlockPrice = 95
+            unlockPrice = 95,
+            eventId = "event_special"
         ),
         CakeRecipe(
             id = "recipe_choco_caramel",
@@ -108,7 +120,8 @@ object GameCatalog {
             frostingId = "frost_caramel",
             toppingIds = listOf("top_choco_chip", "top_cherry"),
             rewardCoins = 86,
-            unlockPrice = 130
+            unlockPrice = 130,
+            eventId = "event_chocolate"
         ),
         CakeRecipe(
             id = "recipe_red_velvet_royal",
@@ -118,7 +131,8 @@ object GameCatalog {
             frostingId = "frost_chantilly",
             toppingIds = listOf("top_flower", "top_cherry"),
             rewardCoins = 105,
-            unlockPrice = 180
+            unlockPrice = 180,
+            eventId = "event_valentine"
         ),
         CakeRecipe(
             id = "recipe_carrot_gourmet",
@@ -128,7 +142,8 @@ object GameCatalog {
             frostingId = "frost_brigadeiro",
             toppingIds = listOf("top_choco_chip", "top_sprinkles"),
             rewardCoins = 112,
-            unlockPrice = 220
+            unlockPrice = 220,
+            eventId = "event_christmas"
         ),
         CakeRecipe(
             id = "recipe_macaron_garden",
@@ -138,7 +153,8 @@ object GameCatalog {
             frostingId = "frost_blueberry",
             toppingIds = listOf("top_macaron", "top_candle"),
             rewardCoins = 148,
-            unlockPrice = 290
+            unlockPrice = 290,
+            eventId = "event_birthday"
         )
     )
 
@@ -146,86 +162,310 @@ object GameCatalog {
         BakeryCustomer(
             id = "cust_clara",
             name = "Clara",
+            type = CustomerType.REGULAR,
             greeting = "Oi! Quero um bolinho especial para o café!",
             happyReaction = "Uau, ficou lindíssimo e super fofinho!",
             okayReaction = "Adorei o carinho! Volto logo!",
+            sadReaction = "Poxa, precisei sair sem meu bolo...",
             diceBearSeed = "ClaraDoceForno",
             bgHex = "E8F8F5",
             bgColor = Color(0xFFE8F8F5),
+            accentColor = PistachioMint,
             localFallbackRes = R.drawable.img_customer_clara_1798486595866
         ),
         BakeryCustomer(
             id = "cust_pedro",
             name = "Pedro",
+            type = CustomerType.REGULAR,
             greeting = "Boa tarde! Hoje é dia de comemorar!",
             happyReaction = "Melhor confeitaria da cidade! Nota mil!",
             okayReaction = "Que delícia! Obrigado pelo bolo!",
+            sadReaction = "Fica para a próxima visita!",
             diceBearSeed = "PedroBolo",
             bgHex = "EBF5FB",
             bgColor = Color(0xFFEBF5FB),
+            accentColor = Color(0xFF4DA8DA),
             localFallbackRes = R.drawable.img_customer_pedro_1798486596004
         ),
         BakeryCustomer(
-            id = "cust_maya",
-            name = "Maya",
-            greeting = "Hummm, esse cheirinho está incrível!",
-            happyReaction = "Perfeito! Vou postar foto desse bolo!",
-            okayReaction = "Muito bom, obrigada chef!",
-            diceBearSeed = "MayaPatisserie",
-            bgHex = "FFE4EC",
-            bgColor = Color(0xFFFFE4EC),
+            id = "cust_leo",
+            name = "Léo Mirim",
+            type = CustomerType.KID,
+            greeting = "Quero um bolo bem colorido com confeitos!",
+            happyReaction = "Ebaaa! Que bolo mais divertido!",
+            okayReaction = "Oba! Tá gostoso!",
+            sadReaction = "Aww, eu queria tanto um bolinho...",
+            diceBearSeed = "LeoKidSprinkles",
+            bgHex = "FFF4CC",
+            bgColor = Color(0xFFFFF4CC),
+            accentColor = Color(0xFFFF9800),
+            localFallbackRes = R.drawable.img_customer_pedro_1798486596004
+        ),
+        BakeryCustomer(
+            id = "cust_helena",
+            name = "Helena",
+            type = CustomerType.PICKY,
+            greeting = "Espero que o ponto do forno esteja impecável!",
+            happyReaction = "Surpreendente! Textura e visual perfeitos!",
+            okayReaction = "Razoável, mas pode caprichar mais.",
+            sadReaction = "Que pena, esperava agilidade...",
+            diceBearSeed = "HelenaPicky",
+            bgHex = "FDEBD0",
+            bgColor = Color(0xFFFDEBD0),
+            accentColor = Color(0xFFD96B27),
             localFallbackRes = R.drawable.img_customer_clara_1798486595866
-        ),
-        BakeryCustomer(
-            id = "cust_lucas",
-            name = "Lucas",
-            greeting = "Pode caprichar na cobertura hoje?",
-            happyReaction = "Sensacional! Meu bolo favorito!",
-            okayReaction = "Valeu! Ficou bem saboroso!",
-            diceBearSeed = "LucasDoce",
-            bgHex = "FFF3D6",
-            bgColor = Color(0xFFFFF3D6),
-            localFallbackRes = R.drawable.img_customer_pedro_1798486596004
         ),
         BakeryCustomer(
             id = "cust_sofia",
             name = "Sofia VIP",
+            type = CustomerType.VIP,
             greeting = "Trouxe encomenda especial da festa!",
             happyReaction = "Obra de arte! Toma uma gorjeta extra!",
             okayReaction = "Charmoso! Meus convidados vão amar!",
+            sadReaction = "Minha festa já vai começar!",
             diceBearSeed = "SofiaRoyalCake",
             bgHex = "EDE4FF",
             bgColor = Color(0xFFEDE4FF),
+            accentColor = CaramelGold,
             localFallbackRes = R.drawable.img_customer_clara_1798486595866,
             isVip = true
         ),
         BakeryCustomer(
-            id = "cust_theo",
-            name = "Théo",
-            greeting = "Quero surpreender minha mãe hoje!",
-            happyReaction = "Ela vai chorar de alegria! Obrigado!",
-            okayReaction = "Ficou bem bonito! Valeu!",
-            diceBearSeed = "TheoSmile",
-            bgHex = "DDF6EE",
-            bgColor = Color(0xFFDDF6EE),
-            localFallbackRes = R.drawable.img_customer_pedro_1798486596004
+            id = "cust_critic",
+            name = "Chef Renê",
+            type = CustomerType.CRITIC,
+            greeting = "Vim avaliar sua confeitaria para a revista!",
+            happyReaction = "Cinco estrelas! Sabor e técnica de mestre!",
+            okayReaction = "Bom potencial, continue praticando.",
+            sadReaction = "Tempo de espera longo demais.",
+            diceBearSeed = "ChefReneCritic",
+            bgHex = "FFE4E8",
+            bgColor = Color(0xFFFFE4E8),
+            accentColor = Color(0xFF8C1D40),
+            localFallbackRes = R.drawable.img_customer_pedro_1798486596004,
+            isVip = true
+        ),
+        BakeryCustomer(
+            id = "cust_mystery",
+            name = "Dama Misteriosa",
+            type = CustomerType.MYSTERY,
+            greeting = "Shh... procuro uma receita rara e secreta.",
+            happyReaction = "Impressionante! Guarde esta recompensa!",
+            okayReaction = "Interessante... voltarei em breve.",
+            sadReaction = "O mistério desapareceu na névoa...",
+            diceBearSeed = "MysteryLadyDoce",
+            bgHex = "E4E2FF",
+            bgColor = Color(0xFFE4E2FF),
+            accentColor = BerryLavender,
+            localFallbackRes = R.drawable.img_customer_clara_1798486595866,
+            isVip = true
+        ),
+        BakeryCustomer(
+            id = "cust_bia",
+            name = "Bia Surpresa",
+            type = CustomerType.SURPRISE,
+            greeting = "Quero uma surpresa doce escolhida por você!",
+            happyReaction = "Amei a surpresa! Que sabor incrível!",
+            okayReaction = "Gostei muito da ideia!",
+            sadReaction = "Volto depois para tentar a surpresa!",
+            diceBearSeed = "BiaSurpriseCake",
+            bgHex = "FFE6F2",
+            bgColor = Color(0xFFFFE6F2),
+            accentColor = StrawberryPink,
+            localFallbackRes = R.drawable.img_customer_clara_1798486595866
         )
     )
 
     val upgrades: List<UpgradeDefinition> = listOf(
-        UpgradeDefinition("oven", "Forno Turbo", "Aumenta a zona dourada para assar no ponto perfeito com facilidade.", 3, 85, "+zona perfeita"),
-        UpgradeDefinition("mixer", "Batedeira Pro", "Massa mais aerada rende moedas extras em cada entrega.", 3, 100, "+12 moedas/bolo"),
-        UpgradeDefinition("display", "Vitrine Luxo", "Cobertura mais suave e clientes mais encantados na vitrine.", 3, 120, "+cobertura rápida"),
-        UpgradeDefinition("sign", "Letreiro Gourmet", "Atrai mais clientes VIP com gorjetas generosas.", 3, 140, "+gorjeta VIP")
+        UpgradeDefinition("oven", "Forno Turbo", "Aumenta a zona dourada e dá brilho especial ao forno.", 3, 85, "+zona perfeita"),
+        UpgradeDefinition("mixer", "Batedeira Pro", "Massa aerada rende mais moedas e mistura rápido.", 3, 100, "+12 moedas/bolo"),
+        UpgradeDefinition("display", "Vitrine Luxo", "Cobertura rápida e vitrine iluminada no salão.", 3, 120, "+cobertura & luxo"),
+        UpgradeDefinition("sign", "Letreiro Gourmet", "Atrai VIPs, críticos e gorjetas maiores.", 3, 140, "+gorjeta VIP")
     )
 
-    // Precomputed O(1) lookup indices to avoid linear scans in Canvas/render loops
-    private val batterMap: Map<String, BatterItem> = batters.associateBy { it.id }
-    private val frostingMap: Map<String, FrostingItem> = frostings.associateBy { it.id }
-    private val toppingMap: Map<String, ToppingItem> = toppings.associateBy { it.id }
-    private val recipeMap: Map<String, CakeRecipe> = recipes.associateBy { it.id }
-    private val upgradeMap: Map<String, UpgradeDefinition> = upgrades.associateBy { it.key }
-    private val diceBearUrlMap: Map<String, String> = customers.associate { c ->
+    val bakeryThemes: List<BakeryThemeDefinition> = listOf(
+        BakeryThemeDefinition(
+            id = "theme_morning",
+            name = "Manhã Pastel",
+            description = "Luz solar quentinha com clima suave de padaria.",
+            unlockCost = 0,
+            topOverlay = Color(0x40FFF8F0),
+            bottomOverlay = Color(0x94FFF8F0),
+            glowColor = Color(0xFFFFE8A8),
+            isFreeStarter = true
+        ),
+        BakeryThemeDefinition(
+            id = "theme_sunset",
+            name = "Tarde de Caramelo",
+            description = "Ambiente dourado aconchegante de fim de tarde.",
+            unlockCost = 140,
+            topOverlay = Color(0x47FFDFB8),
+            bottomOverlay = Color(0x9CE8B88C),
+            glowColor = Color(0xFFFFC16B)
+        ),
+        BakeryThemeDefinition(
+            id = "theme_starlight",
+            name = "Noite Estrelada",
+            description = "Luzes quentinhas de cafeteria noturna com brilho mágico.",
+            unlockCost = 220,
+            topOverlay = Color(0x662A1E47),
+            bottomOverlay = Color(0x993E2A5C),
+            glowColor = Color(0xFFFFD878)
+        )
+    )
+
+    val seasonalEvents: List<SeasonalEvent> = listOf(
+        SeasonalEvent(
+            id = "event_chocolate",
+            name = "Festival de Chocolate",
+            subtitle = "Bônus de +25% nas vendas e charme de cacau!",
+            primaryColor = Color(0xFF6B3F2B),
+            secondaryColor = Color(0xFFD99038),
+            bonusMultiplier = 1.25f,
+            featuredRecipeId = "recipe_brigadeiro_cloud",
+            decorationLabel = "Cacau Especial"
+        ),
+        SeasonalEvent(
+            id = "event_strawberry",
+            name = "Semana dos Morangos",
+            subtitle = "Bônus de +25% e clima rosa de confeitaria!",
+            primaryColor = Color(0xFFE84C72),
+            secondaryColor = Color(0xFFFFB3C6),
+            bonusMultiplier = 1.25f,
+            featuredRecipeId = "recipe_strawberry_party",
+            decorationLabel = "Safra Fresca"
+        ),
+        SeasonalEvent(
+            id = "event_birthday",
+            name = "Festa de Aniversário",
+            subtitle = "Bandeirinhas festivas e +30% de gorjeta!",
+            primaryColor = Color(0xFF8B5CF6),
+            secondaryColor = Color(0xFFF5A623),
+            bonusMultiplier = 1.30f,
+            featuredRecipeId = "recipe_macaron_garden",
+            decorationLabel = "Velas & Festa"
+        ),
+        SeasonalEvent(
+            id = "event_valentine",
+            name = "Dia dos Namorados",
+            subtitle = "Corações no ar e +30% nos bolos românticos!",
+            primaryColor = Color(0xFFD92B5A),
+            secondaryColor = Color(0xFFFFD1DF),
+            bonusMultiplier = 1.30f,
+            featuredRecipeId = "recipe_red_velvet_royal",
+            decorationLabel = "Edição Amor"
+        ),
+        SeasonalEvent(
+            id = "event_christmas",
+            name = "Natal na Confeitaria",
+            subtitle = "Pisca-pisca dourado e +35% em cada entrega!",
+            primaryColor = Color(0xFF208A5F),
+            secondaryColor = Color(0xFFD63B42),
+            bonusMultiplier = 1.35f,
+            featuredRecipeId = "recipe_carrot_gourmet",
+            decorationLabel = "Luzes de Natal"
+        ),
+        SeasonalEvent(
+            id = "event_special",
+            name = "Festival Bolos Especiais",
+            subtitle = "Críticos e VIPs chegam com mais frequência (+25%)!",
+            primaryColor = Color(0xFFE09412),
+            secondaryColor = Color(0xFF4DA8DA),
+            bonusMultiplier = 1.25f,
+            featuredRecipeId = "recipe_lemon_sun",
+            decorationLabel = "Gala Gourmet"
+        )
+    )
+
+    val challenges: List<ChallengeDefinition> = listOf(
+        // Daily
+        ChallengeDefinition(
+            id = "daily_perfect_oven",
+            title = "Forno Dourado",
+            description = "Asse 2 bolos no ponto Perfeito!",
+            period = ChallengePeriod.DAILY,
+            metric = ChallengeMetric.PERFECT_BAKES,
+            target = 2,
+            rewardCoins = 75,
+            rewardXp = 55
+        ),
+        ChallengeDefinition(
+            id = "daily_combo_streak",
+            title = "Combo Sem Erros",
+            description = "Alcance uma sequência de 2 bolos seguidos.",
+            period = ChallengePeriod.DAILY,
+            metric = ChallengeMetric.STREAK_REACHED,
+            target = 2,
+            rewardCoins = 85,
+            rewardXp = 65
+        ),
+        ChallengeDefinition(
+            id = "daily_perfect_decor",
+            title = "Decoração Perfeita",
+            description = "Entregue 2 bolos com todos os confeitos pedidos.",
+            period = ChallengePeriod.DAILY,
+            metric = ChallengeMetric.PERFECT_DECORATIONS,
+            target = 2,
+            rewardCoins = 90,
+            rewardXp = 70
+        ),
+        ChallengeDefinition(
+            id = "daily_revenue_goal",
+            title = "Meta de Faturamento",
+            description = "Fature 180 moedas vendendo bolos hoje.",
+            period = ChallengePeriod.DAILY,
+            metric = ChallengeMetric.COINS_EARNED,
+            target = 180,
+            rewardCoins = 100,
+            rewardXp = 75,
+            bonusUnlockId = "top_choco_chip",
+            bonusUnlockCategory = ItemCategory.TOPPING,
+            bonusLabel = "Gotas Choc."
+        ),
+        // Weekly
+        ChallengeDefinition(
+            id = "weekly_special_guests",
+            title = "Clientes Especiais",
+            description = "Atenda 3 clientes especiais (VIP, Crítico, Criança, Mistério).",
+            period = ChallengePeriod.WEEKLY,
+            metric = ChallengeMetric.SPECIAL_CUSTOMERS,
+            target = 3,
+            rewardCoins = 190,
+            rewardXp = 140
+        ),
+        ChallengeDefinition(
+            id = "weekly_fast_service",
+            title = "Atendimento Relâmpago",
+            description = "Entregue 2 pedidos rápidos (com mais de 50% do tempo).",
+            period = ChallengePeriod.WEEKLY,
+            metric = ChallengeMetric.FAST_ORDERS,
+            target = 2,
+            rewardCoins = 160,
+            rewardXp = 120
+        ),
+        ChallengeDefinition(
+            id = "weekly_cake_marathon",
+            title = "Maratona Confeiteira",
+            description = "Entregue 6 bolos deliciosos nesta semana.",
+            period = ChallengePeriod.WEEKLY,
+            metric = ChallengeMetric.CAKES_DELIVERED,
+            target = 6,
+            rewardCoins = 240,
+            rewardXp = 180,
+            bonusUnlockId = "recipe_lemon_sun",
+            bonusUnlockCategory = ItemCategory.RECIPE,
+            bonusLabel = "Receita Sol de Limão"
+        )
+    )
+
+    private val batterMap = batters.associateBy { it.id }
+    private val frostingMap = frostings.associateBy { it.id }
+    private val toppingMap = toppings.associateBy { it.id }
+    private val recipeMap = recipes.associateBy { it.id }
+    private val upgradeMap = upgrades.associateBy { it.key }
+    private val themeMap = bakeryThemes.associateBy { it.id }
+    private val eventMap = seasonalEvents.associateBy { it.id }
+    private val diceBearUrlMap = customers.associate { c ->
         c.id to "https://api.dicebear.com/9.x/adventurer/png?seed=${c.diceBearSeed}&size=256&backgroundColor=${c.bgHex}"
     }
 
@@ -235,6 +475,7 @@ object GameCatalog {
         frostings.forEach { if (it.isFreeStarter) add(it.id) }
         toppings.forEach { if (it.isFreeStarter) add(it.id) }
         starterRecipes.forEach { add(it.id) }
+        bakeryThemes.forEach { if (it.isFreeStarter) add(it.id) }
     }
 
     fun batterById(id: String): BatterItem = batterMap[id] ?: batters.first()
@@ -242,6 +483,8 @@ object GameCatalog {
     fun toppingById(id: String): ToppingItem = toppingMap[id] ?: toppings.first()
     fun recipeById(id: String): CakeRecipe = recipeMap[id] ?: recipes.first()
     fun upgradeByKey(key: String): UpgradeDefinition? = upgradeMap[key]
+    fun themeById(id: String): BakeryThemeDefinition = themeMap[id] ?: bakeryThemes.first()
+    fun eventById(id: String): SeasonalEvent = eventMap[id] ?: seasonalEvents.first()
 
     fun upgradeCost(def: UpgradeDefinition, currentLevel: Int): Int {
         return def.baseCost * currentLevel + (currentLevel - 1) * 45

@@ -73,6 +73,9 @@ import com.example.R
 import com.example.data.GameCatalog
 import com.example.ui.components.CakeCanvas
 import com.example.ui.components.MiniRecipeCake
+import com.example.ui.components.OvenSteamOverlay
+import com.example.ui.components.StarBurstOverlay
+import com.example.ui.components.WhiskSwirlOverlay
 import com.example.ui.model.ActiveOrder
 import com.example.ui.model.BakeQuality
 import com.example.ui.model.CakeStep
@@ -105,6 +108,7 @@ fun KitchenScreen(
     draft: KitchenDraft,
     unlockedIds: Set<String>,
     ovenLevel: Int,
+    reduceAnimations: Boolean,
     onGoToStep: (CakeStep) -> Unit,
     onSelectBatter: (String) -> Unit,
     onStirBatter: () -> Unit,
@@ -178,6 +182,24 @@ fun KitchenScreen(
                                 color = CocoaMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        val timeColor = when {
+                            activeOrder.timeFraction < 0.28f -> OvenRed
+                            activeOrder.timeFraction < 0.55f -> OvenAmber
+                            else -> PistachioMint
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = timeColor.copy(alpha = 0.16f),
+                            modifier = Modifier.border(1.5.dp, timeColor, RoundedCornerShape(12.dp))
+                        ) {
+                            Text(
+                                text = "${activeOrder.remainingSeconds}s",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = timeColor,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
                     }
@@ -324,6 +346,20 @@ fun KitchenScreen(
                             modifier = Modifier
                                 .fillMaxSize(0.92f)
                                 .scale(bounceScale)
+                        )
+
+                        // Player-reactive 2D animation overlays
+                        WhiskSwirlOverlay(
+                            stirTick = draft.stirTick,
+                            reduceAnimations = reduceAnimations
+                        )
+                        OvenSteamOverlay(
+                            isBaking = draft.step == CakeStep.BAKE && draft.isBaking,
+                            reduceAnimations = reduceAnimations
+                        )
+                        StarBurstOverlay(
+                            triggerTick = draft.ovenBurstTick,
+                            reduceAnimations = reduceAnimations
                         )
 
                         val hintText = when (draft.step) {

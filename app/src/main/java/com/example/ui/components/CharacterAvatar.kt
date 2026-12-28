@@ -1,5 +1,11 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -9,15 +15,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.SentimentDissatisfied
+import androidx.compose.material.icons.rounded.SentimentSatisfiedAlt
+import androidx.compose.material.icons.rounded.SentimentVerySatisfied
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -30,23 +45,31 @@ import coil.request.ImageRequest
 import coil.size.Precision
 import com.example.data.GameCatalog
 import com.example.ui.model.BakeryCustomer
+import com.example.ui.model.CustomerMood
 import com.example.ui.theme.CaramelGold
 import com.example.ui.theme.CocoaInk
+import com.example.ui.theme.OvenAmber
+import com.example.ui.theme.OvenRed
+import com.example.ui.theme.PistachioMint
 import com.example.ui.theme.StrawberryPink
 
 /**
- * Memory-optimized Coil avatar component:
- * - Uses pre-parsed customer.bgColor (no Color.parseColor in composition)
- * - Remembers ImageRequest with exact pixel decode bounds to cap RAM usage
- * - Falls back smoothly to bundled custom character portraits
+ * Animated, memory-optimized Coil customer portrait:
+ * - Idle breathing/bobbing while waiting
+ * - Gentle impatient shake when timer drops low
+ * - Joyful hop when celebrating
+ * - Archetype badge (VIP, CRÍTICO, CRIANÇA, EXIGENTE, MISTÉRIO, SURPRESA)
  */
 @Composable
 fun CustomerAvatar(
     customer: BakeryCustomer,
     size: Dp,
     modifier: Modifier = Modifier,
+    mood: CustomerMood = CustomerMood.HAPPY,
+    reduceAnimations: Boolean = false,
     ringColor: Color = Color.White,
-    showVipBadge: Boolean = true
+    showBadge: Boolean = true,
+    showMoodIcon: Boolean = false
 ) {
     val isPreview = LocalInspectionMode.current
     val fallbackPainter = painterResource(customer.localFallbackRes)
@@ -69,14 +92,63 @@ fun CustomerAvatar(
         }
     }
 
-    Box(modifier = modifier.size(size)) {
+    val motion = if (reduceAnimations || isPreview) {
+        0f
+    } else {
+        val inf = rememberInfiniteTransition(label = "cust_life_${customer.id}")
+        val dur = when (mood) {
+            CustomerMood.CELEBRATING -> 420
+            CustomerMood.IMPATIENT -> 280
+            else -> 1600
+        }
+        val v by inf.animateFloat(
+            initialValue = -1f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(dur, easing = LinearEasing), RepeatMode.Reverse),
+            label = "cust_bob"
+        )
+        v
+    }
+
+    val borderColor = when (mood) {
+        CustomerMood.IMPATIENT -> OvenRed
+        CustomerMood.SAD -> Color(0xFF9E9E9E)
+        CustomerMood.CELEBRATING -> CaramelGold
+        else -> if (customer.type.badge.isNotEmpty()) customer.accentColor else ringColor
+    }
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .graphicsLayer {
+                when (mood) {
+                    CustomerMood.CELEBRATING -> {
+                        translationY = -kotlin.math.abs(motion) * 14f
+                        scaleX = 1f + kotlin.math.abs(motion) * 0.04f
+                        scaleY = 1f + kotlin.math.abs(motion) * 0.04f
+                    }
+                    CustomerMood.IMPATIENT -> {
+                        translationX = motion * 5f
+                        rotationZ = motion * 3.5f
+                    }
+                    CustomerMood.SAD -> {
+                        translationY = 4f
+                        scaleY = 0.96f
+                    }
+                    else -> {
+                        translationY = motion * 3.5f
+                        scaleY = 1f + motion * 0.015f
+                    }
+                }
+            }
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .shadow(5.dp, CircleShape, ambientColor = CocoaInk.copy(alpha = 0.2f))
                 .clip(CircleShape)
                 .background(customer.bgColor)
-                .border(3.5.dp, if (customer.isVip) CaramelGold else ringColor, CircleShape)
+                .border(3.5.dp, borderColor, CircleShape)
         ) {
             AsyncImage(
                 model = imageModel,
@@ -88,20 +160,46 @@ fun CustomerAvatar(
             )
         }
 
-        if (showVipBadge && customer.isVip) {
+        if (showBadge && customer.type.badge.isNotEmpty()) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = 4.dp, y = (-4).dp)
+                    .offset(x = 6.dp, y = (-4).dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(CaramelGold)
+                    .background(customer.accentColor)
                     .border(2.dp, Color.White, RoundedCornerShape(10.dp))
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
-                    text = "VIP",
+                    text = customer.type.badge,
                     style = MaterialTheme.typography.labelSmall,
-                    color = CocoaInk
+                    color = if (customer.accentColor == CaramelGold) CocoaInk else Color.White
+                )
+            }
+        }
+
+        if (showMoodIcon) {
+            val (icon, bg) = when (mood) {
+                CustomerMood.HAPPY -> Icons.Rounded.SentimentVerySatisfied to PistachioMint
+                CustomerMood.WAITING -> Icons.Rounded.SentimentSatisfiedAlt to OvenAmber
+                CustomerMood.IMPATIENT -> Icons.Rounded.Warning to OvenRed
+                CustomerMood.SAD -> Icons.Rounded.SentimentDissatisfied to Color(0xFF757575)
+                CustomerMood.CELEBRATING -> Icons.Rounded.AutoAwesome to CaramelGold
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(bg)
+                    .border(2.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = "Humor do cliente",
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }
