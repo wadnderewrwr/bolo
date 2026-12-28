@@ -1,0 +1,6 @@
+{
+  "name": "Doce Forno",
+  "description": "Jogo colorido de confeitaria onde você assa, confeita e entrega bolos deliciosos para clientes felizes, ganhando moedas para expandir a padaria.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

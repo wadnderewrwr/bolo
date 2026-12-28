@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Doce Forno</string>
+    <string name="nav_bakery">Balcão</string>
+    <string name="nav_kitchen">Cozinha</string>
+    <string name="nav_shop">Loja</string>
+    <string name="nav_recipes">Receitas</string>
+    <string name="bakery_tagline">Sua confeitaria artesanal cheia de sabor!</string>
+    <string name="btn_play">Abrir Confeitaria</string>
+    <string name="btn_prepare_order">Fazer Pedido</string>
+    <string name="btn_next_step">Próximo</string>
+    <string name="btn_bake_now">Assar no Forno</string>
+    <string name="btn_pull_oven">Tirar do Forno!</string>
+    <string name="btn_deliver">Entregar Bolo!</string>
+    <string name="btn_buy">Comprar</string>
+    <string name="btn_unlocked">Desbloqueado</string>
+    <string name="btn_new_order">Próximo Cliente</string>
+    <string name="cd_baker_mascot">Chef confeiteira da Doce Forno</string>
+    <string name="cd_bakery_bg">Interior ensolarado da confeitaria</string>
+    <string name="cd_customer_avatar">Avatar do cliente</string>
+    <string name="cd_coins_icon">Moedas da confeitaria</string>
+    <string name="cd_cake_preview">Prévia do bolo sendo preparado</string>
+    <string name="cd_reset_toppings">Limpar confeitos</string>
+    <string name="cd_close_dialog">Fechar</string>
+</resources>
